@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossword Puzzle - Created by [Sam Dice]</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #ec4899;
+            --accent: #10b981;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-lg: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text);
+        }
+
+        .game-container {
+            background: var(--card);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            padding: 40px;
+            max-width: 1000px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+
+        /* Creator Badge */
+        .creator-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+        }
+
+        .creator-badge .initials {
+            background: rgba(255,255,255,0.2);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--text);
+            margin-bottom: 8px;
+            font-size: 2.2em;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-light);
+            margin-bottom: 30px;
+            font-size: 1em;
+        }
+
+        .game-layout {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .grid-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .crossword-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 42px);
+            grid-template-rows: repeat(10, 42px);
+            gap: 2px;
+            background: #1e293b;
+            padding: 3px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            width: 42px;
+            height: 42px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.15s ease;
+            border: 2px solid transparent;
+            border-radius: 4px;
+        }
+
+        .cell.black {
+            background: #1e293b;
+            cursor: default;
+            border-radius: 2px;
+        }
+
+        .cell input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+            outline: none;
+            color: var(--text);
+            caret-color: transparent;
+            font-family: inherit;
+        }
+
+        .cell .number {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-light);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cell.active {
+            background: #fef3c7;
+            border-color: #f59e0b;
+            transform: scale(1.05);
+            z-index: 10;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        }
+
+        .cell.highlighted {
+            background: #dbeafe;
+            border-color: #3b82f6;
+        }
+
+        .cell.correct {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #10b981;
+        }
+
+        .cell.wrong {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #ef4444;
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        .cell:hover:not(.black) {
+            background: #f1f5f9;
+        }
+
+        .direction-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            padding: 8px 16px;
+            background: var(--bg);
+            border-radius: 50px;
+            font-size: 0.9em;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .direction-indicator {
+            padding: 6px 16px;
+            background: var(--primary);
+            color: white;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: var(--shadow);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-success {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding: 16px 20px;
+            background: var(--bg);
+            border-radius: 12px;
+            font-size: 0.95em;
+            border: 2px solid var(--border);
+        }
+
+        .timer {
+            font-weight: 800;
+            color: var(--primary);
+            font-family: 'Courier New', monospace;
+            font-size: 1.3em;
+            letter-spacing: 1px;
+        }
+
+        .progress {
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .clues-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .clues-box {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 20px;
+            border: 2px solid var(--border);
+        }
+
+        .clues-box h3 {
+            color: var(--text);
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+        }
+
+        .clues-box h3::before {
+            content: '';
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+
+        .across h3::before {
+            background: var(--accent);
+        }
+
+        .down h3::before {
+            background: var(--primary);
+        }
+
+        .clue-item {
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9em;
+            line-height: 1.4;
+            display: flex;
+            gap: 10px;
+            border-left: 3px solid transparent;
+        }
+
+        .clue-item:hover {
+            background: white;
+            box-shadow: var(--shadow);
+        }
+
+        .clue-item.active {
+            background: #fef3c7;
+            border-left-color: #f59e0b;
+            font-weight: 600;
+        }
+
+        .clue-item.solved {
+            color: var(--accent);
+            opacity: 0.7;
+            text-decoration: line-through;
+        }
+
+        .clue-number {
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 25px;
+            font-size: 0.95em;
+        }
+
+        /* Footer with creator info */
+        .game-footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid var(--border);
+            text-align: center;
+            color: var(--text-light);
+            font-size: 0.85em;
+        }
+
+        .game-footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .game-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .social-links a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--bg);
+            color: var(--text-light);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 1.1em;
+        }
+
+        .social-links a:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Win Modal */
+        .win-message {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        .win-message.show {
+            display: flex;
+        }
+
+        .win-content {
+            background: white;
+            padding: 50px;
+            border-radius: 24px;
+            text-align: center;
+            animation: scaleIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        }
+
+        .win-content h2 {
+            color: var(--accent);
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        .win-content .trophy {
+            font-size: 4em;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .win-content p {
+            color: var(--text-light);
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .win-content .time-display {
+            font-size: 2em;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Settings Panel */
+        .settings-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .settings-btn {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            transition: all 0.2s;
+        }
+
+        .settings-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .settings-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 50px;
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            min-width: 200px;
+            box-shadow: var(--shadow-lg);
+            z-index: 100;
+        }
+
+        .settings-dropdown.show {
+            display: block;
+        }
+
+        .setting-item {
+            padding: 10px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-size: 0.9em;
+        }
+
+        .setting-item:hover {
+            background: var(--bg);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .game-layout {
+                grid-template-columns: 1fr;
+            }
+            
+            .crossword-grid {
+                grid-template-columns: repeat(10, 32px);
+                grid-template-rows: repeat(10, 32px);
+            }
+            
+            .cell, .cell input {
+                width: 32px;
+                height: 32px;
+                font-size: 16px;
+            }
+            
+            h1 {
+                font-size: 1.6em;
+            }
+            
+            .game-container {
+                padding: 20px;
+            }
+            
+            .win-content {
+                padding: 30px;
+            }
+        }
+
+        /* Confetti canvas */
+        #confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="confetti"></canvas>
+    
+    <div class="game-container">
+        <!-- Creator Badge -->
+        <div style="text-align: center;">
+            <div class="creator-badge">
+                <span class="initials">SA</span>
+                <span>Created by Samson Ademola</span>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="settings-panel">
+            <button class="settings-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
+            <div class="settings-dropdown" id="settingsDropdown">
+                <div class="setting-item" onclick="toggleTheme()">🎨 Toggle Theme</div>
+                <div class="setting-item" onclick="toggleSound(event)">🔊 Sound: On</div>
+                <div class="setting-item" onclick="showHelp()">❓ How to Play</div>
+                <div class="setting-item" onclick="exportProgress()">💾 Save Progress</div>
+            </div>
+        </div>
+
+        <h1>🧩 Crossword Challenge</h1>
+        <p class="subtitle">Fill the grid using clues. Arrow keys navigate, Space toggles direction.</p>
+        
+        <div class="game-layout">
+            <div class="grid-section">
+                <div class="direction-toggle">
+                    Direction: <span class="direction-indicator" id="directionIndicator">ACROSS</span>
+                    <span style="font-size: 0.8em;">(Press Space to toggle)</span>
+                </div>
+                
+                <div class="crossword-grid" id="grid"></div>
+                
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="checkAnswers()">✓ Check</button>
+                    <button class="btn btn-secondary" onclick="clearGrid()">🗑 Clear</button>
+                    <button class="btn btn-success" onclick="showSolution()">💡 Reveal</button>
+                    <button class="btn btn-secondary" onclick="saveGame()">💾 Save</button>
+                </div>
+                
+                <div class="status-bar">
+                    <span class="progress" id="progress">Progress: 0/12 words</span>
+                    <span class="timer" id="timer">00:00</span>
+                </div>
+            </div>
+            
+            <div class="clues-section">
+                <div class="clues-box across">
+                    <h3>Across</h3>
+                    <div id="acrossClues"></div>
+                </div>
+                <div class="clues-box down">
+                    <h3>Down</h3>
+                    <div id="downClues"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer with Creator Details -->
+        <div class="game-footer">
+            <p>© 2026 Samson Ademola. Built with ❤️</p>
+            <p>Contact: <a href="mailto:olamidesamson011@gmail.com">olamidesamson011@gmail.com</a></p>
+            <div class="social-links">
+                <a href="https://github.com/samsonademola" target="_blank" title="GitHub">GH</a>
+                <a href="https://x.com/anfieldsam" target="_blank" title="Twitter">X</a>
+                <a href="https://linkedin.com/in/ademolasamsonoye"target="_blank" title="LinkedIn">LI</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div class="win-message" id="winMessage">
+        <div class="win-content">
+            <span class="trophy">🏆</span>
+            <h2>Amazing!</h2>
+            <p>You solved the puzzle!</p>
+            <div class="time-display" id="finalTime">00:00</div>
+            <p>Created by Samson 😉</p>
+            <button class="btn btn-primary" onclick="newGame()" style="margin-top: 20px; width: 100%;">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="win-message" id="helpModal">
+        <div class="win-content">
+            <h2>How to Play</h2>
+            <div style="text-align: left; margin: 20px 0; line-height: 1.8; color: var(--text-light);">
+                <p>🖱️ <strong>Click</strong> a cell to select it</p>
+                <p>⌨️ <strong>Type</strong> letters to fill in answers</p>
+                <p>⬆️⬇️⬅️➡️ <strong>Arrow keys</strong> move around the grid</p>
+                <p>␣ <strong>Spacebar</strong> toggles Across/Down</p>
+                <p>⇥ <strong>Tab</strong> moves to next word</p>
+                <p>⌫ <strong>Backspace</strong> deletes and moves back</p>
+                <p>✓ <strong>Check</strong> validates your answers</p>
+            </div>
+            <button class="btn btn-primary" onclick="closeHelp()" style="width: 100%;">Got it!</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== PERSONALIZATION SETTINGS ====================
+        // EDIT THESE VALUES TO CUSTOMIZE THE GAME
+        const CREATOR = {
+            name: "Samson Ademola",              // Samson Ademola
+            initials: "SA",                    // SA
+            email: "olamidesamson011@gmail.com",
+            github: "https://github.com/samsonademola",
+            twitter: "https://x.com/amfieldsam",
+            linkedin: "https://linkedin.com/in/ademolasamsonoye",
+            year: "2026"
+        };
+
+        // ==================== PUZZLE DATA ====================
+        const gridLayout = [
+            [1,1,1,1,0,1,1,1,1,1],
+            [1,1,1,1,0,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1,1,1],
+            [1,1,1,1,0,1,1,1,1,1],
+            [0,0,1,1,0,1,1,0,0,0],
+            [1,1,1,1,1,1,1,1,1,1],
+            [1,1,1,1,0,1,1,1,1,1],
+            [1,1,1,1,0,1,1,1,1,1],
+            [1,1,1,1,0,1,1,1,1,1],
+            [1,1,1,1,0,1,1,1,1,1]
+        ];
+
+        const solution = [
+            ['J','A','V','A','#','P','Y','T','H','O'],
+            ['A','P','P','L','#','R','E','A','C','T'],
+            ['V','A','R','I','A','B','L','E','S','#'],
+            ['A','#','#','#','#','I','#','#','S','#'],
+            ['#','#','C','S','#','M','A','#','#','#'],
+            ['H','T','M','L','C','S','S','J','S','#'],
+            ['E','#','P','#','#','#','#','#','#','#'],
+            ['L','#','U','#','#','#','#','#','#','#'],
+            ['L','#','T','#','#','#','#','#','#','#'],
+            ['O','#','E','#','#','#','#','#','#','#']
+        ];
+
+        const words = [
+            { number: 1, direction: 'across', row: 0, col: 0, length: 4, answer: 'JAVA', clue: 'Popular programming language, cup of coffee' },
+            { number: 5, direction: 'across', row: 0, col: 5, length: 6, answer: 'PYTHON', clue: 'Snake-named programming language' },
+            { number: 6, direction: 'across', row: 1, col: 0, length: 4, answer: 'APPL', clue: 'Fruit or tech company (abbr.)' },
+            { number: 7, direction: 'across', row: 1, col: 5, length: 4, answer: 'REACT', clue: 'Facebook\'s UI library' },
+            { number: 8, direction: 'across', row: 2, col: 0, length: 8, answer: 'VARIABLE', clue: 'Named storage in programming' },
+            { number: 11, direction: 'across', row: 5, col: 0, length: 3, answer: 'CSS', clue: 'Styles web pages' },
+            { number: 12, direction: 'across', row: 5, col: 4, length: 5, answer: 'JS', clue: 'Web scripting language (abbr.)' },
+            { number: 1, direction: 'down', row: 0, col: 0, length: 4, answer: 'JAVA', clue: 'Popular programming language, cup of coffee' },
+            { number: 2, direction: 'down', row: 0, col: 1, length: 10, answer: 'APPLE', clue: 'Tech giant from Cupertino' },
+            { number: 3, direction: 'down', row: 0, col: 2, length: 6, answer: 'VSCODE', clue: 'Microsoft\'s code editor' },
+            { number: 4, direction: 'down', row: 0, col: 3, length: 4, answer: 'ALGO', clue: 'Step-by-step procedure (abbr.)' },
+            { number: 5, direction: 'down', row: 0, col: 5, length: 6, answer: 'PRISM', clue: 'Light-bending glass shape' },
+            { number: 9, direction: 'down', row: 2, col: 8, length: 4, answer: 'SHELL', clue: 'Command line interface' },
+            { number: 10, direction: 'down', row: 5, col: 6, length: 4, answer: 'JAVA', clue: 'Island in Indonesia, also a language' }
+        ];
+
+        // ==================== GAME STATE ====================
+        let currentDirection = 'across';
+        let selectedCell = null;
+        let timerInterval;
+        let seconds = 0;
+        let gameWon = false;
+        let soundEnabled = true;
+
+        // ==================== INITIALIZATION ====================
+        function initGame() {
+            applyCreatorInfo();
+            createGrid();
+            renderClues();
+            startTimer();
+            setupKeyboardListeners();
+            loadSavedGame();
+        }
+
+        function applyCreatorInfo() {
+            document.querySelector('.creator-badge .initials').textContent = CREATOR.initials;
+            document.querySelector('.creator-badge span:last-child').textContent = `Created by ${CREATOR.name}`;
+            
+            const footer = document.querySelector('.game-footer');
+            footer.innerHTML = `
+                <p>© ${CREATOR.year} ${CREATOR.name}. Built with ❤️</p>
+                <p>Contact: <a href="mailto:${CREATOR.email}">${CREATOR.email}</a></p>
+                <div class="social-links">
+                    <a href="${CREATOR.github}" target="_blank" title="GitHub">GH</a>
+                    <a href="${CREATOR.twitter}" target="_blank" title="Twitter">X</a>
+                    <a href="${CREATOR.linkedin}" target="_blank" title="LinkedIn">LI</a>
+                </div>
+            `;
+        }
+
+        // ==================== GRID FUNCTIONS ====================
+        function createGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 10; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+
+                    if (gridLayout[row][col] === 0) {
+                        cell.classList.add('black');
+                    } else {
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 1;
+                        input.dataset.row = row;
+                        input.dataset.col = col;
+                        input.addEventListener('focus', () => selectCell(row, col));
+                        input.addEventListener('click', () => selectCell(row, col));
+                        input.addEventListener('input', (e) => handleInput(e, row, col));
+                        input.addEventListener('keydown', (e) => handleKeyDown(e, row, col));
+                        cell.appendChild(input);
+
+                        const clueNum = getClueNumber(row, col);
+                        if (clueNum) {
+                            const numSpan = document.createElement('span');
+                            numSpan.className = 'number';
+                            numSpan.textContent = clueNum;
+                            cell.appendChild(numSpan);
+                        }
+                    }
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function getClueNumber(row, col) {
+            const across = words.find(w => w.direction === 'across' && w.row === row && w.col === col);
+            const down = words.find(w => w.direction === 'down' && w.row === row && w.col === col);
+            return across ? across.number : (down ? down.number : null);
+        }
+
+        function renderClues() {
+            const acrossDiv = document.getElementById('acrossClues');
+            const downDiv = document.getElementById('downClues');
+            acrossDiv.innerHTML = '';
+            downDiv.innerHTML = '';
+
+            words.forEach(word => {
+                const clueDiv = document.createElement('div');
+                clueDiv.className = 'clue-item';
+                clueDiv.dataset.number = word.number;
+                clueDiv.dataset.direction = word.direction;
+                clueDiv.innerHTML = `<span class="clue-number">${word.number}.</span> ${word.clue}`;
+                clueDiv.addEventListener('click', () => {
+                    currentDirection = word.direction;
+                    updateDirectionIndicator();
+                    selectCell(word.row, word.col);
+                });
+
+                if (word.direction === 'across') {
+                    acrossDiv.appendChild(clueDiv);
+                } else {
+                    downDiv.appendChild(clueDiv);
+                }
+            });
+        }
+
+        // ==================== INTERACTION ====================
+        function selectCell(row, col) {
+            if (gridLayout[row][col] === 0) return;
+
+            document.querySelectorAll('.cell').forEach(c => {
+                c.classList.remove('active', 'highlighted');
+            });
+            document.querySelectorAll('.clue-item').forEach(c => c.classList.remove('active'));
+
+            selectedCell = { row, col };
+            const cell = getCell(row, col);
+            cell.classList.add('active');
+
+            highlightWord(row, col, currentDirection);
+
+            const word = getWordAt(row, col, currentDirection);
+            if (word) {
+                const clueItem = document.querySelector(`.clue-item[data-number="${word.number}"][data-direction="${currentDirection}"]`);
+                if (clueItem) clueItem.classList.add('active');
+            }
+
+            const input = cell.querySelector('input');
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        }
+
+        function getCell(row, col) {
+            return document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+        }
+
+        function getWordAt(row, col, direction) {
+            return words.find(w => 
+                w.direction === direction && 
+                w.row <= row && 
+                w.col <= col &&
+                (direction === 'across' ? w.row === row && col < w.col + w.length : w.col === col && row < w.row + w.length)
+            );
+        }
+
+        function highlightWord(row, col, direction) {
+            const word = getWordAt(row, col, direction);
+            if (!word) return;
+
+            if (direction === 'across') {
+                for (let c = word.col; c < word.col + word.length; c++) {
+                    const cell = getCell(word.row, c);
+                    if (cell && !cell.classList.contains('black')) {
+                        cell.classList.add('highlighted');
+                    }
+                }
+            } else {
+                for (let r = word.row; r < word.row + word.length; r++) {
+                    const cell = getCell(r, word.col);
+                    if (cell && !cell.classList.contains('black')) {
+                        cell.classList.add('highlighted');
+                    }
+                }
+            }
+        }
+
+        function handleInput(e, row, col) {
+            const input = e.target;
+            const value = input.value.toUpperCase();
+            input.value = value;
+
+            if (value) {
+                moveToNextCell(row, col);
+                checkProgress();
+                if (soundEnabled) playSound('type');
+            }
+        }
+
+        function handleKeyDown(e, row, col) {
+            switch(e.key) {
+                case 'ArrowRight':
+                    e.preventDefault();
+                    currentDirection = 'across';
+                    updateDirectionIndicator();
+                    moveFocus(row, col + 1);
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    currentDirection = 'across';
+                    updateDirectionIndicator();
+                    moveFocus(row, col - 1);
+                    break;
+                case 'ArrowDown':
+                    e.preventDefault();
+                    currentDirection = 'down';
+                    updateDirectionIndicator();
+                    moveFocus(row + 1, col);
+                    break;
+                case 'ArrowUp':
+                    e.preventDefault();
+                    currentDirection = 'down';
+                    updateDirectionIndicator();
+                    moveFocus(row - 1, col);
+                    break;
+                case 'Backspace':
+                    if (!e.target.value) {
+                        e.preventDefault();
+                        moveToPrevCell(row, col);
+                    }
+                    break;
+                case 'Enter':
+                    e.preventDefault();
+                    toggleDirection();
+                    break;
+                case 'Tab':
+                    e.preventDefault();
+                    if (e.shiftKey) {
+                        moveToPrevWord();
+                    } else {
+                        moveToNextWord();
+                    }
+                    break;
+            }
+        }
+
+        function moveFocus(row, col) {
+            if (row >= 0 && row < 10 && col >= 0 && col < 10 && gridLayout[row][col] === 1) {
+                selectCell(row, col);
+            }
+        }
+
+        function moveToNextCell(row, col) {
+            if (currentDirection === 'across') {
+                moveFocus(row, col + 1);
+            } else {
+                moveFocus(row + 1, col);
+            }
+        }
+
+        function moveToPrevCell(row, col) {
+            if (currentDirection === 'across') {
+                moveFocus(row, col - 1);
+            } else {
+                moveFocus(row - 1, col);
+            }
+        }
+
+        function toggleDirection() {
+            currentDirection = currentDirection === 'across' ? 'down' : 'across';
+            updateDirectionIndicator();
+            if (selectedCell) {
+                selectCell(selectedCell.row, selectedCell.col);
+            }
+        }
+
+        function updateDirectionIndicator() {
+            document.getElementById('directionIndicator').textContent = currentDirection.toUpperCase();
+        }
+
+        function moveToNextWord() {
+            const currentWord = getWordAt(selectedCell.row, selectedCell.col, currentDirection);
+            const currentIndex = words.findIndex(w => w === currentWord);
+            const nextWord = words[(currentIndex + 1) % words.length];
+            currentDirection = nextWord.direction;
+            updateDirectionIndicator();
+            selectCell(nextWord.row, nextWord.col);
+        }
+
+        function moveToPrevWord() {
+            const currentWord = getWordAt(selectedCell.row, selectedCell.col, currentDirection);
+            const currentIndex = words.findIndex(w => w === currentWord);
+            const prevWord = words[(currentIndex - 1 + words.length) % words.length];
+            currentDirection = prevWord.direction;
+            updateDirectionIndicator();
+            selectCell(prevWord.row, prevWord.col);
+        }
+
+        function setupKeyboardListeners() {
+            document.addEventListener('keydown', (e) => {
+                if (e.key === ' ' && selectedCell) {
+                    e.preventDefault();
+                    toggleDirection();
+                }
+            });
+        }
+
+        // ==================== GAME LOGIC ====================
+        function checkAnswers() {
+            let correct = 0;
+            let total = 0;
+
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 10; col++) {
+                    if (gridLayout[row][col] === 1) {
+                        const cell = getCell(row, col);
+                        const input = cell.querySelector('input');
+                        const expected = solution[row][col];
+                        const actual = input.value.toUpperCase();
+
+                        if (actual) {
+                            total++;
+                            if (actual === expected) {
+                                cell.classList.add('correct');
+                                cell.classList.remove('wrong');
+                                correct++;
+                            } else {
+                                cell.classList.add('wrong');
+                                cell.classList.remove('correct');
+                            }
+                        } else {
+                            cell.classList.remove('correct', 'wrong');
+                        }
+                    }
+                }
+            }
+
+            words.forEach(word => {
+                const isSolved = checkWordSolved(word);
+                const clueItem = document.querySelector(`.clue-item[data-number="${word.number}"][data-direction="${word.direction}"]`);
+                if (clueItem) {
+                    if (isSolved) {
+                        clueItem.classList.add('solved');
+                    } else {
+                        clueItem.classList.remove('solved');
+                    }
+                }
+            });
+
+            updateProgress();
+
+            if (correct === total && total > 0) {
+                gameWon = true;
+                stopTimer();
+                if (soundEnabled) playSound('win');
+                launchConfetti();
+                document.getElementById('finalTime').textContent = formatTime(seconds);
+                document.getElementById('winMessage').classList.add('show');
+            } else {
+                if (soundEnabled) playSound('check');
+            }
+        }
+
+        function checkWordSolved(word) {
+            let filled = true;
+            let correct = true;
+
+            if (word.direction === 'across') {
+                for (let c = word.col; c < word.col + word.length; c++) {
+                    const input = getCell(word.row, c).querySelector('input');
+                    if (!input.value) filled = false;
+                    if (input.value.toUpperCase() !== solution[word.row][c]) correct = false;
+                }
+            } else {
+                for (let r = word.row; r < word.row + word.length; r++) {
+                    const input = getCell(r, word.col).querySelector('input');
+                    if (!input.value) filled = false;
+                    if (input.value.toUpperCase() !== solution[r][word.col]) correct = false;
+                }
+            }
+
+            return filled && correct;
+        }
+
+        function checkProgress() {
+            let solved = 0;
+            words.forEach(word => {
+                if (checkWordSolved(word)) solved++;
+            });
+            updateProgress(solved);
+        }
+
+        function updateProgress(solved = null) {
+            if (solved === null) {
+                solved = 0;
+                words.forEach(word => {
+                    if (checkWordSolved(word)) solved++;
+                });
+            }
+            document.getElementById('progress').textContent = `Progress: ${solved}/${words.length} words`;
+        }
+
+        function clearGrid() {
+            document.querySelectorAll('.cell input').forEach(input => {
+                input.value = '';
+            });
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('correct', 'wrong');
+            });
+            document.querySelectorAll('.clue-item').forEach(clue => {
+                clue.classList.remove('solved');
+            });
+            updateProgress(0);
+            if (soundEnabled) playSound('clear');
+        }
+
+        function showSolution() {
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 10; col++) {
+                    if (gridLayout[row][col] === 1) {
+                        const input = getCell(row, col).querySelector('input');
+                        input.value = solution[row][col];
+                    }
+                }
+            }
+            checkAnswers();
+        }
+
+        // ==================== SAVE/LOAD ====================
+        function saveGame() {
+            const gridData = [];
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 10; col++) {
+                    if (gridLayout[row][col] === 1) {
+                        const input = getCell(row, col).querySelector('input');
+                        gridData.push({ row, col, value: input.value });
+                    }
+                }
+            }
+            
+            const saveData = {
+                grid: gridData,
+                time: seconds,
+                date: new Date().toISOString()
+            };
+            
+            localStorage.setItem('crosswordSave', JSON.stringify(saveData));
+            alert('Game saved! Your progress will be restored when you return.');
+        }
+
+        function loadSavedGame() {
+            const saved = localStorage.getItem('crosswordSave');
+            if (saved) {
+                const saveData = JSON.parse(saved);
+                saveData.grid.forEach(item => {
+                    const input = getCell(item.row, item.col)?.querySelector('input');
+                    if (input) input.value = item.value;
+                });
+                seconds = saveData.time || 0;
+                document.getElementById('timer').textContent = formatTime(seconds);
+                checkProgress();
+            }
+        }
+
+        function exportProgress() {
+            const gridData = [];
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 10; col++) {
+                    if (gridLayout[row][col] === 1) {
+                        const input = getCell(row, col).querySelector('input');
+                        gridData.push(input.value || '_');
+                    }
+                }
+            }
+            
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(gridData));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "crossword_progress.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        // ==================== TIMER ====================
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                seconds++;
+                document.getElementById('timer').textContent = formatTime(seconds);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function formatTime(secs) {
+            const mins = Math.floor(secs / 60);
+            const remainingSecs = secs % 60;
+            return `${String(mins).padStart(2, '0')}:${String(remainingSecs).padStart(2, '0')}`;
+        }
+
+        // ==================== UI HELPERS ====================
+        function toggleSettings() {
+            document.getElementById('settingsDropdown').classList.toggle('show');
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            // Add dark theme CSS dynamically if needed
+        }
+
+        function toggleSound(e) {
+            soundEnabled = !soundEnabled;
+            e.target.textContent = soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').classList.add('show');
+            toggleSettings();
+        }
+
+        function closeHelp() {
+            document.getElementById('helpModal').classList.remove('show');
+        }
+
+        function playSound(type) {
+            // Simple beep sounds using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'type':
+                    oscillator.frequency.value = 800;
+                    gainNode.gain.value = 0.05;
+                    break;
+                case 'win':
+                    oscillator.frequency.value = 523;
+                    gainNode.gain.value = 0.1;
+                    break;
+                case 'check':
+                    oscillator.frequency.value = 400;
+                    gainNode.gain.value = 0.05;
+                    break;
+                case 'clear':
+                    oscillator.frequency.value = 300;
+                    gainNode.gain.value = 0.05;
+                    break;
+            }
+            
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        // ==================== CONFETTI ====================
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const particles = [];
+            const colors = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6'];
+            
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    vx: Math.random() * 4 - 2,
+                    vy: Math.random() * 3 + 2,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    size: Math.random() * 8 + 4,
+                    rotation: Math.random() * 360
+                });
+            }
+            
+            function animate() {
+                if (!gameWon) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rotation += 2;
+                    
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rotation * Math.PI / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                    ctx.restore();
+                    
+                    if (p.y > canvas.height) {
+                        p.y = -20;
+                        p.x = Math.random() * canvas.width;
+                    }
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+            
+            // Stop after 5 seconds
+            setTimeout(() => {
+                gameWon = false;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }, 5000);
+        }
+
+        function newGame() {
+            document.getElementById('winMessage').classList.remove('show');
+            clearGrid();
+            seconds = 0;
+            gameWon = false;
+            document.getElementById('timer').textContent = '00:00';
+            startTimer();
+            selectCell(0, 0);
+            localStorage.removeItem('crosswordSave');
+        }
+
+        // Close settings when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.settings-panel')) {
+                document.getElementById('settingsDropdown').classList.remove('show');
+            }
+        });
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
